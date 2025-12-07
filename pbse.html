@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Personal Time & Habit Coach - Track your daily activities and build better habits with personalized insights" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Personal Time & Habit Coach</title>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            work: { light: '#fef3c7', DEFAULT: '#f59e0b', dark: '#b45309' },
+            study: { light: '#dbeafe', DEFAULT: '#3b82f6', dark: '#1d4ed8' },
+            exercise: { light: '#dcfce7', DEFAULT: '#22c55e', dark: '#15803d' },
+            leisure: { light: '#fce7f3', DEFAULT: '#ec4899', dark: '#be185d' },
+            sleep: { light: '#e0e7ff', DEFAULT: '#6366f1', dark: '#4338ca' },
+            social: { light: '#ffedd5', DEFAULT: '#f97316', dark: '#c2410c' },
+          },
+          animation: {
+            'float': 'float 6s ease-in-out infinite',
+            'glow': 'glow 2s ease-in-out infinite alternate',
+            'slide-up': 'slideUp 0.5s ease-out',
+            'fade-in': 'fadeIn 0.6s ease-out',
+            'scale-in': 'scaleIn 0.3s ease-out',
+            'shimmer': 'shimmer 2s linear infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-10px)' },
+            },
+            glow: {
+              '0%': { boxShadow: '0 0 20px rgba(139, 92, 246, 0.3)' },
+              '100%': { boxShadow: '0 0 30px rgba(139, 92, 246, 0.6)' },
+            },
+            slideUp: {
+              '0%': { opacity: '0', transform: 'translateY(20px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            scaleIn: {
+              '0%': { opacity: '0', transform: 'scale(0.95)' },
+              '100%': { opacity: '1', transform: 'scale(1)' },
+            },
+            shimmer: {
+              '0%': { backgroundPosition: '-200% 0' },
+              '100%': { backgroundPosition: '200% 0' },
+            },
+          },
+        },
+      },
+    }
+  </script>
+
+  <style>
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(139, 92, 246, 0.3) transparent;
+    }
+    
+    *::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    *::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.3);
+      border-radius: 3px;
+    }
+
+    .glass {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .dark .glass {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .dark .glass-card {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .preset-card {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .preset-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .preset-card.selected {
+      transform: scale(1.02);
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 50%, #8b5cf6 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 3s linear infinite;
+    }
+
+    .gradient-border {
+      position: relative;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(6, 182, 212, 0.1));
+    }
+
+    .gradient-border::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 2px;
+      background: linear-gradient(135deg, #8b5cf6, #06b6d4);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .gradient-border:hover::before {
+      opacity: 1;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+      box-shadow: 0 10px 40px -10px rgba(139, 92, 246, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      transition: all 0.3s ease;
+    }
+
+    .btn-secondary:hover {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      box-shadow: 0 10px 40px -10px rgba(16, 185, 129, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .input-field {
+      transition: all 0.3s ease;
+    }
+
+    .input-field:focus {
+      transform: scale(1.02);
+    }
+
+    .activity-icon {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-size: 18px;
+    }
+
+    .chart-container {
+      position: relative;
+      max-width: 320px;
+      margin: 0 auto;
+    }
+
+    .floating-shapes {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .floating-shape {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.4;
+      animation: float 8s ease-in-out infinite;
+    }
+
+    .dark .floating-shape {
+      opacity: 0.2;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen font-sans antialiased transition-colors duration-500 bg-gradient-to-br from-violet-50 via-purple-50 to-cyan-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+  
+  <!-- Floating Background Shapes -->
+  <div class="floating-shapes">
+    <div class="floating-shape w-96 h-96 bg-violet-400 -top-48 -left-48" style="animation-delay: 0s;"></div>
+    <div class="floating-shape w-80 h-80 bg-cyan-400 top-1/4 -right-40" style="animation-delay: 2s;"></div>
+    <div class="floating-shape w-72 h-72 bg-pink-400 bottom-0 left-1/4" style="animation-delay: 4s;"></div>
+  </div>
+
+  <div class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="sticky top-0 z-50 glass border-b border-white/20 dark:border-white/5">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center text-white text-xl shadow-lg">
+              ⏱️
+            </div>
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white">
+                Time & Habit <span class="gradient-text">Coach</span>
+              </h1>
+              <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Build better habits, one day at a time</p>
+            </div>
+          </div>
+          
+          <button id="themeToggle" 
+            class="w-10 h-10 rounded-xl glass-card flex items-center justify-center text-lg hover:scale-110 transition-transform duration-300 shadow-sm"
+            aria-label="Toggle dark mode">
+            <span class="dark:hidden">🌙</span>
+            <span class="hidden dark:inline">☀️</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full">
+      
+      <!-- Preset Section -->
+      <section class="mb-8 animate-fade-in">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="text-2xl">🎯</span>
+          <h2 class="text-lg font-semibold text-slate-700 dark:text-slate-200">Quick Start with Presets</h2>
+        </div>
+        
+        <div id="presetCards" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- Student Preset -->
+          <button data-preset="student" class="preset-card glass-card rounded-2xl p-5 text-left group cursor-pointer hover:shadow-xl">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-2xl shadow-md group-hover:scale-110 transition-transform">
+                📚
+              </div>
+              <div class="w-6 h-6 rounded-full border-2 border-slate-300 dark:border-slate-600 flex items-center justify-center transition-colors preset-check">
+                <svg class="w-4 h-4 text-white opacity-0 transition-opacity" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
+                </svg>
+              </div>
+            </div>
+            <h3 class="font-semibold text-slate-800 dark:text-white mb-1">Student</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-3">Study-focused routine</p>
+            <div class="flex gap-1">
+              <div class="h-2 rounded-full bg-study flex-[6]" title="Study: 6hrs"></div>
+              <div class="h-2 rounded-full bg-sleep flex-[8]" title="Sleep: 8hrs"></div>
+              <div class="h-2 rounded-full bg-leisure flex-[2]" title="Leisure: 2hrs"></div>
+            </div>
+          </button>
+
+          <!-- Professional Preset -->
+          <button data-preset="professional" class="preset-card glass-card rounded-2xl p-5 text-left group cursor-pointer hover:shadow-xl">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-2xl shadow-md group-hover:scale-110 transition-transform">
+                💼
+              </div>
+              <div class="w-6 h-6 rounded-full border-2 border-slate-300 dark:border-slate-600 flex items-center justify-center transition-colors preset-check">
+                <svg class="w-4 h-4 text-white opacity-0 transition-opacity" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
+                </svg>
+              </div>
+            </div>
+            <h3 class="font-semibold text-slate-800 dark:text-white mb-1">Professional</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-3">Work-life balance</p>
+            <div class="flex gap-1">
+              <div class="h-2 rounded-full bg-work flex-[9]" title="Work: 9hrs"></div>
+              <div class="h-2 rounded-full bg-sleep flex-[7]" title="Sleep: 7hrs"></div>
+              <div class="h-2 rounded-full bg-social flex-[2]" title="Social: 2hrs"></div>
+            </div>
+          </button>
+
+          <!-- Fitness Preset -->
+          <button data-preset="fitness" class="preset-card glass-card rounded-2xl p-5 text-left group cursor-pointer hover:shadow-xl">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center text-2xl shadow-md group-hover:scale-110 transition-transform">
+                💪
+              </div>
+              <div class="w-6 h-6 rounded-full border-2 border-slate-300 dark:border-slate-600 flex items-center justify-center transition-colors preset-check">
+                <svg class="w-4 h-4 text-white opacity-0 transition-opacity" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
+                </svg>
+              </div>
+            </div>
+            <h3 class="font-semibold text-slate-800 dark:text-white mb-1">Fitness</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-3">Exercise-focused</p>
+            <div class="flex gap-1">
+              <div class="h-2 rounded-full bg-exercise flex-[2]" title="Exercise: 2hrs"></div>
+              <div class="h-2 rounded-full bg-work flex-[6]" title="Work: 6hrs"></div>
+              <div class="h-2 rounded-full bg-sleep flex-[7]" title="Sleep: 7hrs"></div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Activities & Goals Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        
+        <!-- Activities Section -->
+        <section class="glass-card rounded-2xl p-6 shadow-lg animate-slide-up" style="animation-delay: 0.1s;">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-xl shadow-md">
+              📊
+            </div>
+            <div>
+              <h2 class="font-semibold text-slate-800 dark:text-white">Today's Activities</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Log your actual hours</p>
+            </div>
+          </div>
+          
+          <div id="activities" class="space-y-3"></div>
+          
+          <div class="flex gap-3 mt-5">
+            <button id="saveActivities" class="flex-1 btn-primary text-white font-medium py-2.5 px-4 rounded-xl shadow-md">
+              Save Activities
+            </button>
+            <button id="clearActivities" class="px-4 py-2.5 rounded-xl glass border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              Clear
+            </button>
+          </div>
+        </section>
+
+        <!-- Goals Section -->
+        <section class="glass-card rounded-2xl p-6 shadow-lg animate-slide-up" style="animation-delay: 0.2s;">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-xl shadow-md">
+              🎯
+            </div>
+            <div>
+              <h2 class="font-semibold text-slate-800 dark:text-white">Daily Goals</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Set your target hours</p>
+            </div>
+          </div>
+          
+          <div id="goals" class="space-y-3"></div>
+          
+          <div class="flex gap-3 mt-5">
+            <button id="saveGoals" class="flex-1 btn-secondary text-white font-medium py-2.5 px-4 rounded-xl shadow-md">
+              Save Goals
+            </button>
+            <button id="clearGoals" class="px-4 py-2.5 rounded-xl glass border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              Clear
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row gap-3 mb-8 animate-slide-up" style="animation-delay: 0.3s;">
+        <button id="showSummary" class="flex-1 btn-primary text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg flex items-center justify-center gap-2 text-lg">
+          <span>✨</span>
+          <span>Generate Insights</span>
+        </button>
+        <button id="exportCSV" class="sm:w-auto px-6 py-3.5 rounded-xl glass-card border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium hover:shadow-lg transition-all flex items-center justify-center gap-2">
+          <span>📥</span>
+          <span>Export CSV</span>
+        </button>
+      </div>
+
+      <!-- Output Section -->
+      <section id="outputBox" class="hidden glass-card rounded-2xl p-6 sm:p-8 shadow-xl animate-scale-in mb-8">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+          
+          <!-- Summary & Suggestions -->
+          <div class="lg:col-span-3 space-y-6">
+            <div>
+              <div class="flex items-center gap-2 mb-4">
+                <span class="text-2xl">📈</span>
+                <h3 class="text-xl font-bold text-slate-800 dark:text-white">Daily Summary</h3>
+              </div>
+              <div id="outputSummary" class="glass rounded-xl p-4 text-slate-700 dark:text-slate-300 space-y-2"></div>
+            </div>
+            
+            <div>
+              <div class="flex items-center gap-2 mb-4">
+                <span class="text-2xl">💡</span>
+                <h3 class="text-xl font-bold text-slate-800 dark:text-white">Personalized Suggestions</h3>
+              </div>
+              <ul id="outputSuggestions" class="space-y-3"></ul>
+            </div>
+          </div>
+
+          <!-- Chart -->
+          <div class="lg:col-span-2">
+            <div class="flex items-center gap-2 mb-4">
+              <span class="text-2xl">🍩</span>
+              <h3 class="text-xl font-bold text-slate-800 dark:text-white">Time Distribution</h3>
+            </div>
+            <div class="chart-container">
+              <canvas id="doughnutChart" aria-label="Activity distribution chart" role="img"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass border-t border-white/20 dark:border-white/5 py-4">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center text-sm text-slate-500 dark:text-slate-400">
+        <p>Track mindfully. Improve gradually. <span class="gradient-text font-medium">Build lasting habits.</span></p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /**************************************************************************
+     * Personal Time & Habit Coach - Enhanced Professional Version
+     **************************************************************************/
+
+    // Activity configuration with colors and icons
+    const ACTIVITY_CONFIG = {
+      "Work": { icon: "💼", color: "work", gradient: "from-amber-400 to-orange-500" },
+      "Study": { icon: "📚", color: "study", gradient: "from-blue-400 to-blue-600" },
+      "Exercise": { icon: "🏃", color: "exercise", gradient: "from-green-400 to-emerald-500" },
+      "Leisure": { icon: "🎮", color: "leisure", gradient: "from-pink-400 to-rose-500" },
+      "Sleep": { icon: "😴", color: "sleep", gradient: "from-indigo-400 to-violet-500" },
+      "Family/Social": { icon: "👨‍👩‍👧", color: "social", gradient: "from-orange-400 to-amber-500" }
+    };
+
+    const activitiesList = Object.keys(ACTIVITY_CONFIG);
+
+    const STORAGE_KEYS = {
+      activities: "ptc_activities_v2",
+      goals: "ptc_goals_v2",
+      theme: "ptc_theme_v2",
+      preset: "ptc_preset_v2"
+    };
+
+    const PRESETS = {
+      student: { Work: 1, Study: 6, Exercise: 0.5, Leisure: 2, Sleep: 8, "Family/Social": 1 },
+      professional: { Work: 9, Study: 1, Exercise: 1, Leisure: 2, Sleep: 7, "Family/Social": 2 },
+      fitness: { Work: 6, Study: 1, Exercise: 2, Leisure: 2, Sleep: 7, "Family/Social": 2 }
+    };
+
+    const CHART_COLORS = {
+      Work: '#f59e0b',
+      Study: '#3b82f6',
+      Exercise: '#22c55e',
+      Leisure: '#ec4899',
+      Sleep: '#6366f1',
+      'Family/Social': '#f97316'
+    };
+
+    let activities = {};
+    let goals = {};
+    let chartInstance = null;
+    let selectedPreset = null;
+
+    // DOM refs
+    const activityDiv = document.getElementById("activities");
+    const goalDiv = document.getElementById("goals");
+    const outputBox = document.getElementById("outputBox");
+    const outputSummary = document.getElementById("outputSummary");
+    const outputSuggestions = document.getElementById("outputSuggestions");
+    const doughnutCanvas = document.getElementById("doughnutChart");
+
+    // Utility functions
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+    function microShift(hrs) {
+      const minutes = clamp(Math.round(Math.abs(hrs) * 60), 10, 25);
+      return `${minutes} minutes`;
+    }
+
+    function safeNumber(val) {
+      const n = parseFloat(val);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    }
+
+    // Render input fields with color-coded design
+    function renderInputs() {
+      activityDiv.innerHTML = "";
+      goalDiv.innerHTML = "";
+
+      activitiesList.forEach(a => {
+        const config = ACTIVITY_CONFIG[a];
+        const actId = `act_${a.replace(/\s+/g, "_")}`;
+        const goalId = `goal_${a.replace(/\s+/g, "_")}`;
+
+        const inputHTML = (id, placeholder) => `
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-${config.color}-light/50 dark:bg-${config.color}/10 border border-${config.color}/20 transition-all hover:shadow-md">
+            <div class="activity-icon bg-gradient-to-br ${config.gradient} text-white shadow-sm">
+              ${config.icon}
+            </div>
+            <div class="flex-1">
+              <label for="${id}" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">${a}</label>
+              <input id="${id}" type="number" min="0" step="0.5" 
+                class="input-field w-full px-3 py-2 bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-${config.color}/50 focus:border-${config.color}"
+                placeholder="${placeholder}" aria-label="${a} hours">
+            </div>
+          </div>
+        `;
+
+        activityDiv.insertAdjacentHTML("beforeend", inputHTML(actId, "0"));
+        goalDiv.insertAdjacentHTML("beforeend", inputHTML(goalId, "0"));
+      });
+    }
+
+    // Storage functions
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEYS.activities, JSON.stringify(activities));
+      localStorage.setItem(STORAGE_KEYS.goals, JSON.stringify(goals));
+    }
+
+    function loadFromStorage() {
+      try {
+        const aRaw = localStorage.getItem(STORAGE_KEYS.activities);
+        const gRaw = localStorage.getItem(STORAGE_KEYS.goals);
+        const theme = localStorage.getItem(STORAGE_KEYS.theme);
+        const preset = localStorage.getItem(STORAGE_KEYS.preset);
+
+        if (aRaw) activities = JSON.parse(aRaw);
+        if (gRaw) goals = JSON.parse(gRaw);
+        if (theme === "dark") enableDarkMode(true);
+        if (preset) {
+          selectedPreset = preset;
+          updatePresetUI();
+        }
+      } catch (e) {
+        console.error("Error loading from storage:", e);
+      }
+    }
+
+    function loadInputsToForm() {
+      activitiesList.forEach(a => {
+        const actEl = document.getElementById(`act_${a.replace(/\s+/g, "_")}`);
+        const goalEl = document.getElementById(`goal_${a.replace(/\s+/g, "_")}`);
+        if (activities[a] !== undefined) actEl.value = activities[a];
+        if (goals[a] !== undefined) goalEl.value = goals[a];
+      });
+    }
+
+    // Form collection
+    function collectFromForm(type) {
+      const result = {};
+      const prefix = type === 'activities' ? 'act_' : 'goal_';
+      
+      for (let a of activitiesList) {
+        const el = document.getElementById(`${prefix}${a.replace(/\s+/g, "_")}`);
+        const val = safeNumber(el.value);
+        if (val === null) return { error: `Invalid hours for "${a}". Please enter a valid number.` };
+        result[a] = val;
+      }
+      return { data: result };
+    }
+
+    // Save handlers
+    function saveActivitiesHandler() {
+      const res = collectFromForm('activities');
+      if (res.error) return showToast(res.error, 'error');
+      activities = res.data;
+      saveToStorage();
+      showToast("Activities saved successfully!", 'success');
+    }
+
+    function saveGoalsHandler() {
+      const res = collectFromForm('goals');
+      if (res.error) return showToast(res.error, 'error');
+      goals = res.data;
+      saveToStorage();
+      showToast("Goals saved successfully!", 'success');
+    }
+
+    function clearActivitiesHandler() {
+      if (!confirm("Clear all activity inputs?")) return;
+      activities = {};
+      activitiesList.forEach(a => document.getElementById(`act_${a.replace(/\s+/g, "_")}`).value = "");
+      saveToStorage();
+      showToast("Activities cleared", 'info');
+    }
+
+    function clearGoalsHandler() {
+      if (!confirm("Clear all goal inputs?")) return;
+      goals = {};
+      activitiesList.forEach(a => document.getElementById(`goal_${a.replace(/\s+/g, "_")}`).value = "");
+      saveToStorage();
+      showToast("Goals cleared", 'info');
+    }
+
+    // Preset handling
+    function updatePresetUI() {
+      document.querySelectorAll('.preset-card').forEach(card => {
+        const isSelected = card.dataset.preset === selectedPreset;
+        const check = card.querySelector('.preset-check');
+        
+        if (isSelected) {
+          card.classList.add('selected', 'ring-2', 'ring-violet-500', 'ring-offset-2', 'dark:ring-offset-slate-900');
+          check.classList.add('bg-violet-500', 'border-violet-500');
+          check.querySelector('svg').classList.remove('opacity-0');
+        } else {
+          card.classList.remove('selected', 'ring-2', 'ring-violet-500', 'ring-offset-2', 'dark:ring-offset-slate-900');
+          check.classList.remove('bg-violet-500', 'border-violet-500');
+          check.querySelector('svg').classList.add('opacity-0');
+        }
+      });
+    }
+
+    function applyPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+      
+      selectedPreset = presetKey;
+      localStorage.setItem(STORAGE_KEYS.preset, presetKey);
+      
+      activitiesList.forEach(a => {
+        const goalEl = document.getElementById(`goal_${a.replace(/\s+/g, "_")}`);
+        const val = preset[a] !== undefined ? preset[a] : 1;
+        goalEl.value = val;
+        goals[a] = val;
+      });
+      
+      saveToStorage();
+      updatePresetUI();
+      showToast(`${presetKey.charAt(0).toUpperCase() + presetKey.slice(1)} preset applied!`, 'success');
+    }
+
+    // Summary generation
+    function showSummaryHandler() {
+      const aRes = collectFromForm('activities');
+      const gRes = collectFromForm('goals');
+      if (aRes.error || gRes.error) return showToast(aRes.error || gRes.error, 'error');
+
+      activities = aRes.data;
+      goals = gRes.data;
+      saveToStorage();
+
+      const total = Object.values(activities).reduce((s, v) => s + v, 0);
+      
+      // Build summary HTML
+      let summaryHTML = `
+        <div class="flex items-center justify-between p-3 bg-gradient-to-r from-violet-500/10 to-cyan-500/10 rounded-lg mb-3">
+          <span class="font-medium text-slate-700 dark:text-slate-200">Total Time Logged</span>
+          <span class="text-xl font-bold gradient-text">${total.toFixed(1)} hours</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      `;
+
+      const sorted = Object.entries(activities).sort((a, b) => b[1] - a[1]);
+      
+      sorted.forEach(([name, time]) => {
+        const config = ACTIVITY_CONFIG[name];
+        const percent = total > 0 ? ((time / total) * 100).toFixed(0) : "0";
+        summaryHTML += `
+          <div class="flex items-center gap-2 p-2 rounded-lg bg-${config.color}/10">
+            <span>${config.icon}</span>
+            <div class="flex-1 min-w-0">
+              <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${name}</div>
+              <div class="font-semibold text-slate-700 dark:text-slate-200">${time.toFixed(1)}h <span class="text-xs font-normal">(${percent}%)</span></div>
+            </div>
+          </div>
+        `;
+      });
+      
+      summaryHTML += '</div>';
+      outputSummary.innerHTML = summaryHTML;
+
+      // Build suggestions
+      let suggestionsHTML = "";
+      const maxCategory = sorted.length ? sorted[0][0] : null;
+
+      activitiesList.forEach(a => {
+        const time = activities[a];
+        const goal = goals[a];
+        const diff = time - goal;
+        const config = ACTIVITY_CONFIG[a];
+
+        if (Math.abs(diff) < 0.001) {
+          suggestionsHTML += `
+            <li class="glass rounded-xl p-4 border-l-4 border-emerald-500">
+              <div class="flex items-start gap-3">
+                <span class="text-2xl">✅</span>
+                <div>
+                  <p class="font-medium text-slate-700 dark:text-slate-200"><strong>${a}</strong> is perfectly balanced!</p>
+                  <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Great job maintaining consistency.</p>
+                </div>
+              </div>
+            </li>
+          `;
+        } else if (diff > 0) {
+          suggestionsHTML += `
+            <li class="glass rounded-xl p-4 border-l-4 border-amber-500">
+              <div class="flex items-start gap-3">
+                <span class="text-2xl">⚡</span>
+                <div>
+                  <p class="font-medium text-slate-700 dark:text-slate-200">You spent <strong>${diff.toFixed(1)}h more</strong> on <strong>${a}</strong> than planned.</p>
+                  <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Try shifting ${microShift(diff)} to another activity:</p>
+                  <ul class="text-sm text-slate-600 dark:text-slate-300 mt-1 ml-4 list-disc">
+                    <li>Take a short walk or stretch break</li>
+                    <li>Swap time to a priority task</li>
+                  </ul>
+                </div>
+              </div>
+            </li>
+          `;
+        } else {
+          suggestionsHTML += `
+            <li class="glass rounded-xl p-4 border-l-4 border-blue-500">
+              <div class="flex items-start gap-3">
+                <span class="text-2xl">🌱</span>
+                <div>
+                  <p class="font-medium text-slate-700 dark:text-slate-200">You aimed for <strong>${Math.abs(diff).toFixed(1)}h more</strong> of <strong>${a}</strong>.</p>
+                  <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Start small with ${microShift(diff)}:</p>
+                  <ul class="text-sm text-slate-600 dark:text-slate-300 mt-1 ml-4 list-disc">
+                    <li>Begin with just 5-10 minutes</li>
+                    <li>Pair it with an existing habit</li>
+                  </ul>
+                </div>
+              </div>
+            </li>
+          `;
+        }
+      });
+
+      if (maxCategory) {
+        suggestionsHTML += `
+          <li class="bg-gradient-to-r from-violet-500/10 to-cyan-500/10 rounded-xl p-4 border border-violet-200 dark:border-violet-800">
+            <div class="flex items-start gap-3">
+              <span class="text-2xl">✨</span>
+              <div>
+                <p class="font-medium text-slate-700 dark:text-slate-200">Top activity: <strong class="gradient-text">${maxCategory}</strong></p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">If this aligns with your priorities, excellent! If not, try redistributing 10-15 minutes tomorrow.</p>
+              </div>
+            </div>
+          </li>
+        `;
+      }
+
+      outputSuggestions.innerHTML = suggestionsHTML;
+      outputBox.classList.remove("hidden");
+      renderChart(activities);
+      outputBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Chart rendering
+    function renderChart(activitiesData) {
+      const labels = activitiesList.slice();
+      const data = labels.map(l => activitiesData[l] || 0);
+      const colors = labels.map(l => CHART_COLORS[l]);
+
+      if (chartInstance) chartInstance.destroy();
+
+      const isDark = document.documentElement.classList.contains('dark');
+
+      chartInstance = new Chart(doughnutCanvas.getContext("2d"), {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{
+            data,
+            backgroundColor: colors,
+            borderColor: isDark ? '#1e293b' : '#ffffff',
+            borderWidth: 3,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          cutout: '65%',
+          animation: { 
+            duration: 800,
+            easing: 'easeOutQuart'
+          },
+          plugins: {
+            legend: { 
+              display: true,
+              position: 'bottom',
+              labels: {
+                padding: 16,
+                usePointStyle: true,
+                pointStyle: 'circle',
+                color: isDark ? '#e2e8f0' : '#475569',
+                font: { size: 12, family: 'Inter' }
+              }
+            },
+            tooltip: {
+              backgroundColor: isDark ? '#1e293b' : '#ffffff',
+              titleColor: isDark ? '#f1f5f9' : '#1e293b',
+              bodyColor: isDark ? '#cbd5e1' : '#475569',
+              borderColor: isDark ? '#334155' : '#e2e8f0',
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 8,
+              displayColors: true,
+              callbacks: {
+                label: ctx => ` ${ctx.label}: ${ctx.parsed.toFixed(1)} hrs`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Export CSV
+    function exportCSVHandler() {
+      const rows = [["Activity", "Recorded Hours", "Goal Hours", "Difference"]];
+      activitiesList.forEach(a => {
+        const rec = activities[a] || 0;
+        const g = goals[a] || 0;
+        const diff = (rec - g).toFixed(1);
+        rows.push([a, rec, g, diff]);
+      });
+      
+      const csvContent = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `habit-coach-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("CSV exported successfully!", 'success');
+    }
+
+    // Dark mode
+    function enableDarkMode(enable) {
+      if (enable) {
+        document.documentElement.classList.add("dark");
+        localStorage.setItem(STORAGE_KEYS.theme, "dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+        localStorage.removeItem(STORAGE_KEYS.theme);
+      }
+      // Re-render chart with new theme colors
+      if (Object.keys(activities).length) {
+        setTimeout(() => renderChart(activities), 100);
+      }
+    }
+
+    // Toast notifications
+    function showToast(message, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-500',
+        error: 'bg-red-500',
+        info: 'bg-blue-500'
+      };
+      
+      const toast = document.createElement('div');
+      toast.className = `fixed bottom-4 right-4 ${colors[type]} text-white px-6 py-3 rounded-xl shadow-lg z-50 animate-slide-up flex items-center gap-2`;
+      toast.innerHTML = `
+        <span>${type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ'}</span>
+        <span>${message}</span>
+      `;
+      
+      document.body.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(20px)';
+        toast.style.transition = 'all 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Initialize
+    function init() {
+      renderInputs();
+      loadFromStorage();
+      loadInputsToForm();
+
+      // Event listeners
+      document.getElementById("saveActivities").addEventListener("click", saveActivitiesHandler);
+      document.getElementById("saveGoals").addEventListener("click", saveGoalsHandler);
+      document.getElementById("clearActivities").addEventListener("click", clearActivitiesHandler);
+      document.getElementById("clearGoals").addEventListener("click", clearGoalsHandler);
+      document.getElementById("showSummary").addEventListener("click", showSummaryHandler);
+      document.getElementById("exportCSV").addEventListener("click", exportCSVHandler);
+      
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        const isDark = document.documentElement.classList.contains("dark");
+        enableDarkMode(!isDark);
+      });
+
+      // Preset card clicks
+      document.querySelectorAll('.preset-card').forEach(card => {
+        card.addEventListener('click', () => applyPreset(card.dataset.preset));
+      });
+
+      // Auto-save on input change (debounced)
+      let saveTimeout = null;
+      activitiesList.forEach(a => {
+        const actEl = document.getElementById(`act_${a.replace(/\s+/g, "_")}`);
+        const goalEl = document.getElementById(`goal_${a.replace(/\s+/g, "_")}`);
+        
+        [actEl, goalEl].forEach(el => {
+          el.addEventListener("input", () => {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+              const aRes = collectFromForm('activities');
+              if (!aRes.error) activities = aRes.data;
+              const gRes = collectFromForm('goals');
+              if (!gRes.error) goals = gRes.data;
+              saveToStorage();
+            }, 500);
+          });
+        });
+      });
+
+      // Render chart if data exists
+      if (Object.keys(activities).length) {
+        setTimeout(() => renderChart(activities), 100);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
